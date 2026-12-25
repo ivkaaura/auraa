@@ -30,7 +30,7 @@
       background-color: var(--bg);
       color: var(--text);
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      padding-bottom: 84px;
+      padding-bottom: 86px;
     }
     .card {
       background: var(--card);
@@ -77,24 +77,25 @@
     .nav-bar {
       position: fixed;
       bottom: 0; left: 0; right: 0;
-      background: rgba(255, 255, 255, 0.94);
+      background: rgba(255, 255, 255, 0.95);
       backdrop-filter: blur(12px);
       border-top: 1px solid var(--border);
       display: flex;
       justify-content: space-around;
-      padding: 10px 8px 16px;
+      padding: 10px 4px 16px;
       z-index: 40;
     }
     .nav-item {
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 4px;
-      font-size: 11px;
+      gap: 3px;
+      font-size: 10px;
       color: var(--muted);
       cursor: pointer;
-      padding: 4px 12px;
-      border-radius: 16px;
+      padding: 4px 8px;
+      border-radius: 14px;
+      min-width: 56px;
     }
     .nav-item.active {
       color: #1A1A1A;
@@ -102,7 +103,7 @@
       background: var(--gold-soft);
     }
     .logo-img {
-      height: 52px;
+      height: 50px;
       width: auto;
       object-fit: contain;
       mix-blend-mode: multiply;
@@ -150,12 +151,8 @@
       border: 2.5px solid var(--olive);
       pointer-events: none;
     }
-    .cal-day.selected .cal-ring-inner {
-      inset: -1px;
-    }
-    .cal-day.selected .cal-ring-outer {
-      inset: -5px;
-    }
+    .cal-day.selected .cal-ring-inner { inset: -1px; }
+    .cal-day.selected .cal-ring-outer { inset: -5px; }
     .ring-dot {
       width: 10px;
       height: 10px;
@@ -185,12 +182,23 @@
     .modal-sheet {
       background: #FFFFFF;
       width: 100%;
-      max-width: 520px;
-      max-height: 90vh;
+      max-width: 540px;
+      max-height: 92vh;
       overflow-y: auto;
       border-radius: 28px 28px 0 0;
       padding: 24px 20px 32px;
     }
+    .toast-banner {
+      position: fixed;
+      top: 72px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: calc(100% - 32px);
+      max-width: 480px;
+      z-index: 60;
+      display: none;
+    }
+    .toast-banner.open { display: block; }
   </style>
 </head>
 <body>
@@ -210,8 +218,41 @@
     </div>
   </header>
 
+  <!-- Pop-up Alert Banner -->
+  <div id="popup-alert" class="toast-banner">
+    <div class="card p-3.5 bg-[#1A1A1A] text-white border-[#C5A059] flex items-center justify-between gap-3 shadow-xl">
+      <div class="text-xs leading-snug">
+        <div id="popup-alert-title" class="font-semibold text-[#F4EFE4]">Upozornění</div>
+        <div id="popup-alert-body" class="text-white/90 mt-0.5"></div>
+      </div>
+      <button onclick="closePopupAlert()" class="text-xs font-semibold px-3 py-1.5 rounded-full bg-white text-[#1A1A1A] shrink-0">OK</button>
+    </div>
+  </div>
+
   <main class="max-w-lg mx-auto px-4 pt-4 space-y-4">
-    <!-- Notification Banner (In-app) -->
+    <!-- Calorie Recalculation Banner -->
+    <div id="kcal-recalc-banner" class="hidden card p-4 bg-[#F4EFE4] border-[#C5A059] space-y-2.5">
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <div class="text-xs font-semibold text-[#1A1A1A]">Doporučení k přepočtu kalorií</div>
+          <div id="kcal-recalc-text" class="text-xs text-[#444] mt-0.5 leading-relaxed"></div>
+        </div>
+        <button onclick="dismissKcalBanner()" class="text-xs text-[#737373] px-1">✕</button>
+      </div>
+      <div class="flex gap-2">
+        <button onclick="openSettings()" class="px-3 py-1.5 text-xs btn-gold">Upravit cíl kcal</button>
+        <button onclick="dismissKcalBanner()" class="px-3 py-1.5 text-xs rounded-xl bg-white border border-[#EAE6DF]">Později</button>
+      </div>
+    </div>
+
+    <!-- Periodic Check-in Banner -->
+    <div id="checkin-banner" class="hidden card p-4 bg-white border-[#6B7B5E] space-y-2">
+      <div class="text-xs font-semibold text-[#6B7B5E]">Dnešní pravidelná připomínka</div>
+      <div id="checkin-items" class="text-xs text-[#1A1A1A] space-y-1"></div>
+      <button onclick="document.getElementById('checkin-banner').classList.add('hidden')" class="text-xs px-3 py-1.5 rounded-xl bg-[#EEF1EB] text-[#1A1A1A] font-medium">Rozumím</button>
+    </div>
+
+    <!-- In-app Reminder Banner -->
     <div id="inapp-notif" class="hidden card p-3.5 bg-[#F4EFE4] border-[#C5A059] flex items-center justify-between gap-3">
       <div>
         <div class="text-xs font-semibold text-[#1A1A1A]" id="inapp-notif-title">Připomenutí</div>
@@ -220,7 +261,7 @@
       <button onclick="document.getElementById('inapp-notif').classList.add('hidden')" class="text-xs font-semibold px-3 py-1.5 rounded-full bg-white border border-[#EAE6DF]">OK</button>
     </div>
 
-    <!-- TAB 1: DNES / KALENDÁŘ -->
+    <!-- TAB 1: KALENDÁŘ -->
     <section id="tab-home" class="tab-pane active space-y-4">
       <div class="card p-5">
         <div class="flex items-center justify-between mb-3">
@@ -238,7 +279,7 @@
         </div>
       </div>
 
-      <!-- Daily Quick Stats -->
+      <!-- Water & Steps -->
       <div class="grid grid-cols-2 gap-3">
         <div class="card p-4">
           <div class="text-xs text-[#737373] mb-1">Pitný režim</div>
@@ -255,11 +296,14 @@
         </div>
       </div>
 
-      <!-- Weekly Habit Table -->
-      <div class="card p-5">
-        <div class="flex items-center justify-between mb-3">
-          <h3 class="text-sm font-semibold">Týdenní tabulka návyků</h3>
-          <span id="week-range-label" class="text-[11px] text-[#737373]"></span>
+      <!-- Editable Weekly Habit Table -->
+      <div class="card p-5 space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <h3 class="text-sm font-semibold">Týdenní tabulka návyků</h3>
+            <span id="week-range-label" class="text-[11px] text-[#737373]"></span>
+          </div>
+          <button onclick="openAddHabitModal()" class="text-xs px-3 py-1.5 rounded-full btn-soft">+ Nový návyk</button>
         </div>
         <div class="overflow-x-auto">
           <table class="w-full text-center text-xs">
@@ -267,6 +311,7 @@
               <tr class="text-[#737373]">
                 <th class="text-left pb-2 font-medium">Návyk</th>
                 <th>Po</th><th>Út</th><th>St</th><th>Čt</th><th>Pá</th><th>So</th><th>Ne</th>
+                <th class="w-14"></th>
               </tr>
             </thead>
             <tbody id="habit-table-body" class="divide-y divide-[#EAE6DF]"></tbody>
@@ -274,7 +319,7 @@
         </div>
       </div>
 
-      <!-- Mood / Energy / Sleep -->
+      <!-- Mood -->
       <div class="card p-4 flex items-center justify-between">
         <div>
           <div class="text-xs text-[#737373]">Nálada & energie</div>
@@ -289,6 +334,15 @@
       <div class="flex items-center justify-between px-1">
         <h2 class="text-lg font-semibold">Tréninky dne</h2>
         <span id="workout-date-label" class="text-xs text-[#737373]"></span>
+      </div>
+      <div class="card p-4 space-y-2">
+        <div class="text-xs font-medium text-[#737373]">Rychlé načtení šablony do hlavního slotu</div>
+        <div class="flex gap-1.5 flex-wrap">
+          <button onclick="applyTemplateToDay(0, 'Trénink č. 1')" class="px-3 py-1.5 text-xs rounded-xl btn-soft">Č. 1</button>
+          <button onclick="applyTemplateToDay(0, 'Trénink č. 2')" class="px-3 py-1.5 text-xs rounded-xl btn-soft">Č. 2</button>
+          <button onclick="applyTemplateToDay(0, 'Trénink č. 3')" class="px-3 py-1.5 text-xs rounded-xl btn-soft">Č. 3</button>
+          <button onclick="copyPrevWeekWorkout()" class="px-3 py-1.5 text-xs rounded-xl bg-white border border-[#EAE6DF]">Kopírovat z min. týdne</button>
+        </div>
       </div>
       <div id="workout-slots" class="space-y-3"></div>
     </section>
@@ -306,7 +360,7 @@
       <div class="card p-5 space-y-3">
         <div class="flex items-center justify-between">
           <h3 class="text-sm font-semibold">Přidat jídlo do dne</h3>
-          <button onclick="openRecipeModal()" class="text-xs font-medium text-[#C5A059]">+ Nový recept</button>
+          <button onclick="switchTab('recipes')" class="text-xs font-medium text-[#C5A059]">Otevřít receptář →</button>
         </div>
         <div class="grid grid-cols-2 gap-2">
           <input id="food-name" class="input-field col-span-2" placeholder="Název jídla (např. Ovesná kaše)" />
@@ -318,28 +372,56 @@
         <button onclick="addFoodEntry()" class="w-full py-2.5 text-sm btn-primary">Přidat do dne</button>
       </div>
 
-      <!-- Saved Recipes with fractions -->
       <div class="card p-5 space-y-3">
-        <h3 class="text-sm font-semibold">Moje recepty (poměr porce)</h3>
-        <div id="recipes-list" class="space-y-2.5"></div>
+        <h3 class="text-sm font-semibold">Rychle z receptáře (poměr porce)</h3>
+        <div id="food-recipe-quick" class="space-y-2"></div>
       </div>
 
-      <!-- Logged Food List -->
       <div class="card p-5 space-y-3">
         <h3 class="text-sm font-semibold">Zapsaná jídla dne</h3>
         <div id="food-log-list" class="space-y-2"></div>
       </div>
     </section>
 
-    <!-- TAB 4: GRAF / MÍRY / FOTKY -->
+    <!-- TAB 4: RECEPTÁŘ & NÁKUPNÍ SEZNAM -->
+    <section id="tab-recipes" class="tab-pane space-y-4">
+      <div class="flex bg-white border border-[#EAE6DF] rounded-2xl p-1">
+        <button onclick="switchRecipeSubTab('book')" id="rec-sub-btn-book" class="flex-1 py-2 text-xs font-medium rounded-xl bg-[#1A1A1A] text-white">Receptář</button>
+        <button onclick="switchRecipeSubTab('shopping')" id="rec-sub-btn-shopping" class="flex-1 py-2 text-xs font-medium rounded-xl text-[#737373]">Nákupní seznam</button>
+      </div>
+
+      <!-- Recipe Book -->
+      <div id="rec-sub-book" class="space-y-4">
+        <button onclick="openRecipeEditor()" class="w-full py-3 text-sm btn-primary">+ Nový recept s fotkou a surovinami</button>
+        <div id="recipe-book-list" class="space-y-3"></div>
+      </div>
+
+      <!-- Weekly Shopping List -->
+      <div id="rec-sub-shopping" class="hidden space-y-4">
+        <div class="card p-5 space-y-3">
+          <h3 class="text-sm font-semibold">Vyber recepty pro nákupní seznam</h3>
+          <div id="shopping-recipe-picker" class="space-y-1.5 max-h-48 overflow-y-auto"></div>
+          <button onclick="generateShoppingList()" class="w-full py-2.5 text-sm btn-gold">Vygenerovat nákupní seznam</button>
+        </div>
+        <div class="card p-5 space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-semibold">Odškrtávací seznam na týden</h3>
+            <button onclick="clearCheckedShopping()" class="text-xs text-[#737373]">Smazat odškrtnuté</button>
+          </div>
+          <div id="shopping-list-items" class="space-y-2"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: GRAF / MÍRY / FOTKY -->
     <section id="tab-progress" class="tab-pane space-y-4">
       <div class="flex bg-white border border-[#EAE6DF] rounded-2xl p-1">
-        <button onclick="switchSubTab('weight')" id="subtab-btn-weight" class="flex-1 py-2 text-xs font-medium rounded-xl bg-[#1A1A1A] text-white">Váha</button>
+        <button onclick="switchSubTab('weight')" id="subtab-btn-weight" class="flex-1 py-2 text-xs font-medium rounded-xl bg-[#1A1A1A] text-white">Grafy</button>
         <button onclick="switchSubTab('measure')" id="subtab-btn-measure" class="flex-1 py-2 text-xs font-medium rounded-xl text-[#737373]">Míry</button>
         <button onclick="switchSubTab('photos')" id="subtab-btn-photos" class="flex-1 py-2 text-xs font-medium rounded-xl text-[#737373]">Fotky</button>
       </div>
 
-      <!-- Weight -->
+      <!-- Charts Switcher -->
       <div id="subtab-weight" class="space-y-4">
         <div class="card p-5 space-y-3">
           <div class="text-sm font-semibold">Dnešní vážení</div>
@@ -348,26 +430,31 @@
             <button onclick="saveWeight()" class="px-5 text-sm btn-primary whitespace-nowrap">Uložit</button>
           </div>
         </div>
-        <div class="card p-5">
-          <div class="flex items-center justify-between mb-3">
-            <h3 class="text-sm font-semibold">Vývoj váhy & 7denní průměr</h3>
+
+        <div class="card p-5 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="text-sm font-semibold" id="chart-title">Vývoj váhy & 7denní průměr</h3>
+            <div class="flex bg-[#FAF9F6] border border-[#EAE6DF] rounded-xl p-0.5">
+              <button onclick="switchChartMode('weight')" id="chart-btn-weight" class="px-3 py-1 text-xs font-medium rounded-lg bg-[#1A1A1A] text-white">Váha</button>
+              <button onclick="switchChartMode('measures')" id="chart-btn-measures" class="px-3 py-1 text-xs font-medium rounded-lg text-[#737373]">Součet mír</button>
+            </div>
           </div>
-          <canvas id="weightChart" height="220"></canvas>
+          <canvas id="progressChart" height="230"></canvas>
         </div>
       </div>
 
-      <!-- Measurements -->
+      <!-- Measurements (All fields required) -->
       <div id="subtab-measure" class="hidden space-y-4">
         <div class="card p-5 space-y-3">
-          <h3 class="text-sm font-semibold">Zapsat tělesné míry (cm)</h3>
+          <h3 class="text-sm font-semibold">Zapsat tělesné míry (všechna pole povinná)</h3>
           <div class="grid grid-cols-2 gap-2">
-            <input id="m-waist" type="number" step="0.5" class="input-field" placeholder="Pas (cm)" />
-            <input id="m-hips" type="number" step="0.5" class="input-field" placeholder="Boky (cm)" />
-            <input id="m-chest" type="number" step="0.5" class="input-field" placeholder="Hrudník (cm)" />
-            <input id="m-thigh" type="number" step="0.5" class="input-field" placeholder="Stehno (cm)" />
-            <input id="m-arm" type="number" step="0.5" class="input-field col-span-2" placeholder="Paže (cm)" />
+            <input id="m-waist" type="number" step="0.5" class="input-field" placeholder="Pas (cm) *" />
+            <input id="m-hips" type="number" step="0.5" class="input-field" placeholder="Boky (cm) *" />
+            <input id="m-chest" type="number" step="0.5" class="input-field" placeholder="Hrudník (cm) *" />
+            <input id="m-thigh" type="number" step="0.5" class="input-field" placeholder="Stehno (cm) *" />
+            <input id="m-arm" type="number" step="0.5" class="input-field col-span-2" placeholder="Paže (cm) *" />
           </div>
-          <button onclick="saveMeasurements()" class="w-full py-2.5 text-sm btn-primary">Uložit míry</button>
+          <button onclick="saveMeasurements()" class="w-full py-2.5 text-sm btn-primary">Uložit míry do grafu</button>
         </div>
         <div class="card p-5">
           <h3 class="text-sm font-semibold mb-3">Historie měření</h3>
@@ -384,7 +471,6 @@
             <input id="photo-file" type="file" accept="image/*" class="input-field text-xs py-2" />
           </div>
           <button onclick="savePhoto()" class="w-full py-2.5 text-sm btn-primary">Přidat fotku</button>
-          <p class="text-[11px] text-[#737373]">Tip: Fotky se zmenší a uloží přímo do paměti telefonu.</p>
         </div>
         <div class="card p-5">
           <h3 class="text-sm font-semibold mb-3">Porovnání za sebou</h3>
@@ -408,6 +494,10 @@
       <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/></svg>
       <span>Jídlo</span>
     </div>
+    <div onclick="switchTab('recipes')" id="nav-recipes" class="nav-item">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+      <span>Recepty</span>
+    </div>
     <div onclick="switchTab('progress')" id="nav-progress" class="nav-item">
       <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z"/></svg>
       <span>Graf</span>
@@ -422,7 +512,6 @@
         <button onclick="closeSettings()" class="w-8 h-8 rounded-full bg-[#FAF9F6] border border-[#EAE6DF]">✕</button>
       </div>
 
-      <!-- Macro Goals -->
       <div class="space-y-2.5">
         <h3 class="text-sm font-semibold">Denní cíle maker & kroků</h3>
         <div class="grid grid-cols-2 gap-2">
@@ -435,6 +524,23 @@
         <button onclick="saveGoals()" class="w-full py-2.5 text-sm btn-primary">Uložit cíle</button>
       </div>
 
+      <!-- Periodic Check-in Settings -->
+      <div class="space-y-2.5 pt-3 border-t border-[#EAE6DF]">
+        <h3 class="text-sm font-semibold">Pravidelné upomínky</h3>
+        <label class="flex items-center justify-between text-xs p-2.5 rounded-xl bg-[#FAF9F6] border border-[#EAE6DF]">
+          <span>Každé ráno vážení</span>
+          <input id="chk-morning-weight" type="checkbox" onchange="saveCheckinSettings()" />
+        </label>
+        <label class="flex items-center justify-between text-xs p-2.5 rounded-xl bg-[#FAF9F6] border border-[#EAE6DF]">
+          <span>Každé pondělí měření obvodů</span>
+          <input id="chk-monday-measure" type="checkbox" onchange="saveCheckinSettings()" />
+        </label>
+        <label class="flex items-center justify-between text-xs p-2.5 rounded-xl bg-[#FAF9F6] border border-[#EAE6DF]">
+          <span>Každý 1. den v měsíci fotka</span>
+          <input id="chk-monthly-photo" type="checkbox" onchange="saveCheckinSettings()" />
+        </label>
+      </div>
+
       <!-- Custom Notifications -->
       <div class="space-y-3 pt-3 border-t border-[#EAE6DF]">
         <div class="flex items-center justify-between">
@@ -443,18 +549,18 @@
         </div>
         <div class="flex gap-2">
           <input id="notif-time" type="time" value="08:00" class="input-field w-28" />
-          <input id="notif-text" class="input-field flex-1" placeholder="Text (např. Zvážit se)" />
+          <input id="notif-text" class="input-field flex-1" placeholder="Text připomenutí" />
           <button onclick="addReminder()" class="px-3 btn-primary text-xs">+</button>
         </div>
         <div id="reminders-list" class="space-y-2"></div>
         <button onclick="testNotification()" class="w-full py-2 text-xs rounded-xl bg-[#FAF9F6] border border-[#EAE6DF] font-medium">Vyzkoušet testovací notifikaci</button>
       </div>
 
-      <!-- Backup Export / Import -->
+      <!-- Backup Export / Import (Without Photos) -->
       <div class="space-y-2.5 pt-3 border-t border-[#EAE6DF]">
-        <h3 class="text-sm font-semibold">Záloha dat (JSON)</h3>
+        <h3 class="text-sm font-semibold">Záloha dat (JSON, bez fotek)</h3>
         <div class="flex gap-2">
-          <button onclick="exportData()" class="flex-1 py-2.5 text-xs btn-gold">Exportovat zálohu</button>
+          <button onclick="exportDataWithoutPhotos()" class="flex-1 py-2.5 text-xs btn-gold">Exportovat zálohu</button>
           <label class="flex-1 py-2.5 text-xs rounded-2xl bg-[#FAF9F6] border border-[#EAE6DF] text-center font-medium cursor-pointer">
             Importovat zálohu
             <input type="file" accept=".json" onchange="importData(event)" class="hidden" />
@@ -464,26 +570,63 @@
     </div>
   </div>
 
-  <!-- New Recipe Modal -->
-  <div id="recipe-modal" class="modal-backdrop" onclick="if(event.target===this) closeRecipeModal()">
+  <!-- Add Habit Modal -->
+  <div id="habit-modal" class="modal-backdrop" onclick="if(event.target===this) closeAddHabitModal()">
     <div class="modal-sheet space-y-4">
       <div class="flex items-center justify-between">
-        <h2 class="text-lg font-semibold">Nový recept (celý = 1/1)</h2>
-        <button onclick="closeRecipeModal()" class="w-8 h-8 rounded-full bg-[#FAF9F6] border border-[#EAE6DF]">✕</button>
+        <h2 class="text-lg font-semibold">Nový návyk</h2>
+        <button onclick="closeAddHabitModal()" class="w-8 h-8 rounded-full bg-[#FAF9F6] border border-[#EAE6DF]">✕</button>
       </div>
+      <input id="new-habit-label" class="input-field" placeholder="Název návyku (např. Hořčík, Procházka)" />
+      <button onclick="addHabit()" class="w-full py-2.5 text-sm btn-primary">Přidat do tabulky</button>
+    </div>
+  </div>
+
+  <!-- Recipe Editor Modal -->
+  <div id="recipe-editor-modal" class="modal-backdrop" onclick="if(event.target===this) closeRecipeEditor()">
+    <div class="modal-sheet space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 id="recipe-editor-title" class="text-lg font-semibold">Nový recept</h2>
+        <button onclick="closeRecipeEditor()" class="w-8 h-8 rounded-full bg-[#FAF9F6] border border-[#EAE6DF]">✕</button>
+      </div>
+      <input id="rec-ed-name" class="input-field" placeholder="Název receptu (např. Cézar salát)" />
       <div class="grid grid-cols-2 gap-2">
-        <input id="rec-name" class="input-field col-span-2" placeholder="Název receptu" />
-        <input id="rec-kcal" type="number" class="input-field" placeholder="Celkem kcal" />
-        <input id="rec-p" type="number" class="input-field" placeholder="Bílkoviny (g)" />
-        <input id="rec-c" type="number" class="input-field" placeholder="Sacharidy (g)" />
-        <input id="rec-f" type="number" class="input-field" placeholder="Tuky (g)" />
+        <input id="rec-ed-portions" type="number" step="0.5" value="1" class="input-field" placeholder="Počet porcí (1/1)" />
+        <input id="rec-ed-photo" type="file" accept="image/*" class="input-field text-xs py-2" />
       </div>
-      <button onclick="saveRecipe()" class="w-full py-2.5 text-sm btn-primary">Uložit recept</button>
+      <textarea id="rec-ed-steps" rows="3" class="input-field text-xs" placeholder="Podrobný popis / postup přípravy..."></textarea>
+
+      <div class="space-y-2">
+        <div class="flex items-center justify-between">
+          <h3 class="text-xs font-semibold">Suroviny (gramy + makroživiny na dané množství)</h3>
+          <button onclick="addIngredientRow()" class="text-xs px-2.5 py-1 rounded-xl btn-soft">+ Surovina</button>
+        </div>
+        <div id="rec-ed-ingredients" class="space-y-2"></div>
+      </div>
+
+      <div class="p-3 rounded-2xl bg-[#FAF9F6] border border-[#EAE6DF] text-xs flex justify-between font-semibold">
+        <span>Součet receptu:</span>
+        <span id="rec-ed-totals">0 kcal · B 0g · S 0g · T 0g</span>
+      </div>
+
+      <button onclick="saveRecipeFromEditor()" class="w-full py-2.5 text-sm btn-primary">Uložit recept</button>
+    </div>
+  </div>
+
+  <!-- Confirm Modal -->
+  <div id="confirm-modal" class="modal-backdrop" onclick="if(event.target===this) closeConfirmModal()">
+    <div class="modal-sheet space-y-4">
+      <h2 class="text-base font-semibold">Potvrzení</h2>
+      <p id="confirm-text" class="text-sm text-[#555]"></p>
+      <div class="flex gap-2">
+        <button onclick="closeConfirmModal()" class="flex-1 py-2.5 text-sm rounded-2xl bg-[#FAF9F6] border border-[#EAE6DF]">Zrušit</button>
+        <button id="confirm-yes-btn" class="flex-1 py-2.5 text-sm btn-primary">Smazat</button>
+      </div>
     </div>
   </div>
 
   <script>
-    const STORAGE_KEY = 'aura_fitness_data_v1';
+    const STORAGE_KEY = 'aura_fitness_data_v2';
 
     function todayISO() {
       const d = new Date();
@@ -493,15 +636,37 @@
     function defaultData() {
       return {
         goals: { kcal: 1900, p: 110, c: 200, f: 65, steps: 8000 },
+        habits: [
+          { id: 'water', label: 'Pitný režim' },
+          { id: 'steps', label: 'Kroky' },
+          { id: 'sleep', label: 'Spánek' }
+        ],
+        checkinSettings: {
+          morningWeight: true,
+          mondayMeasure: true,
+          monthlyPhoto: true
+        },
+        kcalBannerDismissedForWeight: null,
         days: {},
         recipes: [
-          { id: 1, name: 'Proteinová ovesná kaše', kcal: 420, p: 32, c: 54, f: 8 },
-          { id: 2, name: 'Kuřecí salát s avokádem', kcal: 540, p: 44, c: 18, f: 32 }
+          {
+            id: 1,
+            name: 'Cézar salát s kuřetem',
+            portions: 1,
+            photo: '',
+            steps: '1. Opeč kuřecí prsa.\n2. Natrhejte římský salát.\n3. Přidejte dresink a krutony.',
+            ingredients: [
+              { name: 'Kuřecí prsa', grams: 200, p: 46, c: 0, f: 4 },
+              { name: 'Římský salát', grams: 120, p: 2, c: 4, f: 0 },
+              { name: 'Jogurtový dresink', grams: 50, p: 3, c: 4, f: 6 }
+            ]
+          }
         ],
+        shoppingList: [],
         measurements: [],
         photos: [],
         reminders: [
-          { id: 1, time: '08:00', text: 'Dobré ráno! Zadej svou dnešní váhu.', enabled: true }
+          { id: 1, time: '08:00', text: 'Dobré ráno! Nezapomeň se zvážit.', enabled: true }
         ],
         lastFired: {}
       };
@@ -511,7 +676,11 @@
     let selectedDate = todayISO();
     let calYear = new Date().getFullYear();
     let calMonth = new Date().getMonth();
-    let weightChart = null;
+    let progressChart = null;
+    let chartMode = 'weight';
+    let editingRecipeId = null;
+    let editorPhotoData = '';
+    let confirmCallback = null;
 
     function loadData() {
       try {
@@ -527,6 +696,57 @@
       localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
     }
 
+    function showPopupAlert(title, body) {
+      document.getElementById('popup-alert-title').textContent = title;
+      document.getElementById('popup-alert-body').textContent = body;
+      document.getElementById('popup-alert').classList.add('open');
+      setTimeout(() => closePopupAlert(), 4500);
+    }
+
+    function closePopupAlert() {
+      document.getElementById('popup-alert').classList.remove('open');
+    }
+
+    function openConfirm(text, onYes) {
+      document.getElementById('confirm-text').textContent = text;
+      confirmCallback = onYes;
+      document.getElementById('confirm-yes-btn').onclick = () => {
+        const cb = confirmCallback;
+        closeConfirmModal();
+        if (cb) cb();
+      };
+      document.getElementById('confirm-modal').classList.add('open');
+    }
+
+    function closeConfirmModal() {
+      confirmCallback = null;
+      document.getElementById('confirm-modal').classList.remove('open');
+    }
+
+    function getDefaultWorkoutsForDate(iso) {
+      const dow = new Date(iso + 'T12:00:00').getDay();
+      if (dow === 3) return [
+        { title: 'Trénink č. 1', url: '', note: '', done: false },
+        { title: 'Doplňkové protažení', url: '', note: '', done: false },
+        { title: 'Volný slot', url: '', note: '', done: false }
+      ];
+      if (dow === 1) return [
+        { title: 'Trénink č. 2', url: '', note: '', done: false },
+        { title: 'Doplňkové protažení', url: '', note: '', done: false },
+        { title: 'Volný slot', url: '', note: '', done: false }
+      ];
+      if (dow === 5) return [
+        { title: 'Trénink č. 3', url: '', note: '', done: false },
+        { title: 'Doplňkové protažení', url: '', note: '', done: false },
+        { title: 'Volný slot', url: '', note: '', done: false }
+      ];
+      return [
+        { title: 'Ranní mobilita', url: '', note: '', done: false },
+        { title: 'Hlavní trénink', url: '', note: '', done: false },
+        { title: 'Večerní protažení', url: '', note: '', done: false }
+      ];
+    }
+
     function getDay(iso) {
       if (!data.days[iso]) {
         data.days[iso] = {
@@ -536,14 +756,11 @@
           foodDone: false,
           foodLog: [],
           weight: null,
-          habits: { water: false, steps: false, sleep: false },
-          workouts: [
-            { title: 'Ranní mobilita', url: '', note: '', done: false },
-            { title: 'Hlavní trénink', url: '', note: '', done: false },
-            { title: 'Večerní protažení', url: '', note: '', done: false }
-          ]
+          habits: {},
+          workouts: getDefaultWorkoutsForDate(iso)
         };
       }
+      if (!data.days[iso].habits) data.days[iso].habits = {};
       return data.days[iso];
     }
 
@@ -557,22 +774,41 @@
       document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
       document.getElementById('tab-' + tab).classList.add('active');
       document.getElementById('nav-' + tab).classList.add('active');
-      if (tab === 'progress') renderWeightChart();
+      if (tab === 'progress') renderProgressChart();
+      if (tab === 'recipes') {
+        renderRecipeBook();
+        renderShoppingPicker();
+        renderShoppingList();
+      }
+    }
+
+    function switchRecipeSubTab(sub) {
+      document.getElementById('rec-sub-book').classList.toggle('hidden', sub !== 'book');
+      document.getElementById('rec-sub-shopping').classList.toggle('hidden', sub !== 'shopping');
+      document.getElementById('rec-sub-btn-book').className = sub === 'book' ? 'flex-1 py-2 text-xs font-medium rounded-xl bg-[#1A1A1A] text-white' : 'flex-1 py-2 text-xs font-medium rounded-xl text-[#737373]';
+      document.getElementById('rec-sub-btn-shopping').className = sub === 'shopping' ? 'flex-1 py-2 text-xs font-medium rounded-xl bg-[#1A1A1A] text-white' : 'flex-1 py-2 text-xs font-medium rounded-xl text-[#737373]';
+      if (sub === 'shopping') {
+        renderShoppingPicker();
+        renderShoppingList();
+      }
     }
 
     function switchSubTab(sub) {
       ['weight', 'measure', 'photos'].forEach(s => {
         document.getElementById('subtab-' + s).classList.toggle('hidden', s !== sub);
-        const btn = document.getElementById('subtab-btn-' + s);
-        if (s === sub) {
-          btn.className = 'flex-1 py-2 text-xs font-medium rounded-xl bg-[#1A1A1A] text-white';
-        } else {
-          btn.className = 'flex-1 py-2 text-xs font-medium rounded-xl text-[#737373]';
-        }
+        document.getElementById('subtab-btn-' + s).className = s === sub ? 'flex-1 py-2 text-xs font-medium rounded-xl bg-[#1A1A1A] text-white' : 'flex-1 py-2 text-xs font-medium rounded-xl text-[#737373]';
       });
-      if (sub === 'weight') renderWeightChart();
+      if (sub === 'weight') renderProgressChart();
       if (sub === 'measure') renderMeasurements();
       if (sub === 'photos') renderPhotos();
+    }
+
+    function switchChartMode(mode) {
+      chartMode = mode;
+      document.getElementById('chart-btn-weight').className = mode === 'weight' ? 'px-3 py-1 text-xs font-medium rounded-lg bg-[#1A1A1A] text-white' : 'px-3 py-1 text-xs font-medium rounded-lg text-[#737373]';
+      document.getElementById('chart-btn-measures').className = mode === 'measures' ? 'px-3 py-1 text-xs font-medium rounded-lg bg-[#1A1A1A] text-white' : 'px-3 py-1 text-xs font-medium rounded-lg text-[#737373]';
+      document.getElementById('chart-title').textContent = mode === 'weight' ? 'Vývoj váhy & 7denní průměr' : 'Součet všech obvodových mír (cm)';
+      renderProgressChart();
     }
 
     function changeMonth(delta) {
@@ -593,9 +829,7 @@
       if (startDay < 0) startDay = 6;
       const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
 
-      for (let i = 0; i < startDay; i++) {
-        grid.innerHTML += '<div></div>';
-      }
+      for (let i = 0; i < startDay; i++) grid.innerHTML += '<div></div>';
 
       const today = todayISO();
       for (let d = 1; d <= daysInMonth; d++) {
@@ -623,42 +857,76 @@
       const day = d.getDay();
       const diff = d.getDate() - day + (day === 0 ? -6 : 1);
       const monday = new Date(d.setDate(diff));
-      const res = [];
-      for (let i = 0; i < 7; i++) {
+      return Array.from({ length: 7 }, (_, i) => {
         const wd = new Date(monday);
         wd.setDate(monday.getDate() + i);
-        res.push(wd.toISOString().split('T')[0]);
-      }
-      return res;
+        return wd.toISOString().split('T')[0];
+      });
     }
 
     function renderHabitTable() {
       const week = getWeekDays(selectedDate);
       document.getElementById('week-range-label').textContent = `${formatDateCS(week[0]).slice(0,-5)} – ${formatDateCS(week[6])}`;
       const body = document.getElementById('habit-table-body');
-      const habits = [
-        { key: 'water', label: 'Pitný režim' },
-        { key: 'steps', label: 'Kroky' },
-        { key: 'sleep', label: 'Spánek' }
-      ];
-      body.innerHTML = habits.map(h => `
+      body.innerHTML = data.habits.map(h => `
         <tr>
-          <td class="text-left py-2.5 font-medium">${h.label}</td>
+          <td class="text-left py-2 pr-1">
+            <input value="${h.label}" onchange="renameHabit('${h.id}', this.value)" class="w-full bg-transparent text-xs font-medium border-b border-transparent focus:border-[#C5A059] outline-none" />
+          </td>
           ${week.map(iso => {
-            const checked = data.days[iso] && data.days[iso].habits && data.days[iso].habits[h.key];
+            const checked = data.days[iso] && data.days[iso].habits && data.days[iso].habits[h.id];
             return `<td>
-              <button onclick="toggleHabit('${iso}', '${h.key}')" class="w-6 h-6 rounded-lg border inline-flex items-center justify-center ${checked ? 'bg-[#C5A059] border-[#C5A059] text-white' : 'border-[#EAE6DF] bg-[#FAF9F6]'}">
+              <button onclick="toggleHabit('${iso}', '${h.id}')" class="w-6 h-6 rounded-lg border inline-flex items-center justify-center ${checked ? 'bg-[#C5A059] border-[#C5A059] text-white' : 'border-[#EAE6DF] bg-[#FAF9F6]'}">
                 ${checked ? '✓' : ''}
               </button>
             </td>`;
           }).join('')}
+          <td class="text-right">
+            <button onclick="confirmDeleteHabit('${h.id}')" class="text-[11px] text-[#737373] px-1.5 py-0.5 rounded hover:bg-[#FAF9F6]" title="Smazat">✕</button>
+          </td>
         </tr>
       `).join('');
     }
 
-    function toggleHabit(iso, key) {
+    function openAddHabitModal() {
+      document.getElementById('new-habit-label').value = '';
+      document.getElementById('habit-modal').classList.add('open');
+    }
+    function closeAddHabitModal() { document.getElementById('habit-modal').classList.remove('open'); }
+
+    function addHabit() {
+      const label = document.getElementById('new-habit-label').value.trim();
+      if (!label) {
+        showPopupAlert('Chybí název', 'Zadej název nového návyku.');
+        return;
+      }
+      data.habits.push({ id: 'h_' + Date.now(), label });
+      saveData();
+      closeAddHabitModal();
+      renderHabitTable();
+    }
+
+    function renameHabit(id, val) {
+      const h = data.habits.find(x => x.id === id);
+      if (h && val.trim()) {
+        h.label = val.trim();
+        saveData();
+      }
+    }
+
+    function confirmDeleteHabit(id) {
+      const h = data.habits.find(x => x.id === id);
+      if (!h) return;
+      openConfirm(`Opravdu chceš smazat návyk „${h.label}“?`, () => {
+        data.habits = data.habits.filter(x => x.id !== id);
+        saveData();
+        renderHabitTable();
+      });
+    }
+
+    function toggleHabit(iso, id) {
       const day = getDay(iso);
-      day.habits[key] = !day.habits[key];
+      day.habits[id] = !day.habits[id];
       saveData();
       renderHabitTable();
     }
@@ -671,8 +939,7 @@
     }
 
     function updateSteps(val) {
-      const day = getDay(selectedDate);
-      day.steps = parseInt(val) || 0;
+      getDay(selectedDate).steps = parseInt(val) || 0;
       saveData();
     }
 
@@ -700,6 +967,28 @@
       renderMood();
     }
 
+    function applyTemplateToDay(slotIdx, title) {
+      const day = getDay(selectedDate);
+      day.workouts[slotIdx].title = title;
+      saveData();
+      renderWorkouts();
+    }
+
+    function copyPrevWeekWorkout() {
+      const prev = new Date(selectedDate + 'T12:00:00');
+      prev.setDate(prev.getDate() - 7);
+      const prevISO = prev.toISOString().split('T')[0];
+      const prevDay = data.days[prevISO];
+      if (!prevDay || !prevDay.workouts) {
+        showPopupAlert('Nenalezeno', 'Před týdnem nebyl uložen žádný trénink.');
+        return;
+      }
+      getDay(selectedDate).workouts = prevDay.workouts.map(w => ({ ...w, done: false }));
+      saveData();
+      renderWorkouts();
+      showPopupAlert('Zkopírováno', 'Tréninky z minulého týdne byly načteny.');
+    }
+
     function getYoutubeEmbed(url) {
       if (!url) return null;
       const m = url.match(/(?:youtube\.com\/(?:watch\?v=|shorts\/|embed\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/);
@@ -709,8 +998,7 @@
     function renderWorkouts() {
       document.getElementById('workout-date-label').textContent = formatDateCS(selectedDate);
       const day = getDay(selectedDate);
-      const container = document.getElementById('workout-slots');
-      container.innerHTML = day.workouts.map((w, idx) => {
+      document.getElementById('workout-slots').innerHTML = day.workouts.map((w, idx) => {
         const embed = getYoutubeEmbed(w.url);
         return `
           <div class="card p-5 space-y-3">
@@ -742,6 +1030,15 @@
       renderCalendar();
     }
 
+    function calcRecipeTotals(rec) {
+      const ing = rec.ingredients || [];
+      const p = ing.reduce((s, x) => s + (parseFloat(x.p) || 0), 0);
+      const c = ing.reduce((s, x) => s + (parseFloat(x.c) || 0), 0);
+      const f = ing.reduce((s, x) => s + (parseFloat(x.f) || 0), 0);
+      const kcal = p * 4 + c * 4 + f * 9;
+      return { kcal: Math.round(kcal), p: +p.toFixed(1), c: +c.toFixed(1), f: +f.toFixed(1) };
+    }
+
     function renderFood() {
       const day = getDay(selectedDate);
       const totals = day.foodLog.reduce((acc, item) => ({
@@ -752,13 +1049,8 @@
       }), { kcal: 0, p: 0, c: 0, f: 0 });
 
       const btn = document.getElementById('food-done-btn');
-      if (day.foodDone) {
-        btn.className = 'text-xs px-3 py-1.5 rounded-full bg-[#C5A059] text-white font-medium';
-        btn.textContent = '✓ Jídlo splněno';
-      } else {
-        btn.className = 'text-xs px-3 py-1.5 rounded-full border border-[#EAE6DF] font-medium';
-        btn.textContent = 'Označit splněno';
-      }
+      btn.className = day.foodDone ? 'text-xs px-3 py-1.5 rounded-full bg-[#C5A059] text-white font-medium' : 'text-xs px-3 py-1.5 rounded-full border border-[#EAE6DF] font-medium';
+      btn.textContent = day.foodDone ? '✓ Jídlo splněno' : 'Označit splněno';
 
       const macros = [
         { label: 'kcal', val: Math.round(totals.kcal), goal: data.goals.kcal, color: '#1A1A1A' },
@@ -769,13 +1061,12 @@
       const r = 24, circ = 2 * Math.PI * r;
       document.getElementById('macro-rings').innerHTML = macros.map(m => {
         const pct = Math.min(1, m.goal ? m.val / m.goal : 0);
-        const offset = circ * (1 - pct);
         return `
           <div class="flex flex-col items-center">
             <div class="relative w-14 h-14 flex items-center justify-center">
               <svg class="w-14 h-14">
                 <circle cx="28" cy="28" r="${r}" stroke="#EAE6DF" stroke-width="5" fill="none" />
-                <circle class="progress-ring-circle" cx="28" cy="28" r="${r}" stroke="${m.color}" stroke-width="5" stroke-linecap="round" fill="none" stroke-dasharray="${circ}" stroke-dashoffset="${offset}" />
+                <circle class="progress-ring-circle" cx="28" cy="28" r="${r}" stroke="${m.color}" stroke-width="5" stroke-linecap="round" fill="none" stroke-dasharray="${circ}" stroke-dashoffset="${circ * (1 - pct)}" />
               </svg>
               <span class="absolute text-[11px] font-semibold">${m.val}</span>
             </div>
@@ -785,27 +1076,24 @@
         `;
       }).join('');
 
-      // Recipes
-      document.getElementById('recipes-list').innerHTML = data.recipes.map(rec => `
-        <div class="p-3 rounded-2xl bg-[#FAF9F6] border border-[#EAE6DF] space-y-2">
-          <div class="flex justify-between items-start">
-            <div>
+      document.getElementById('food-recipe-quick').innerHTML = data.recipes.map(rec => {
+        const t = calcRecipeTotals(rec);
+        return `
+          <div class="p-3 rounded-2xl bg-[#FAF9F6] border border-[#EAE6DF] space-y-2">
+            <div class="flex justify-between items-center">
               <div class="text-sm font-medium">${rec.name}</div>
-              <div class="text-[11px] text-[#737373]">1/1 = ${rec.kcal} kcal · B ${rec.p}g · S ${rec.c}g · T ${rec.f}g</div>
+              <div class="text-[11px] text-[#737373]">${t.kcal} kcal · B ${t.p}g · S ${t.c}g · T ${t.f}g</div>
             </div>
-            <button onclick="deleteRecipe(${rec.id})" class="text-xs text-[#737373]">✕</button>
+            <div class="flex gap-1.5 flex-wrap">
+              <button onclick="addRecipeFraction(${rec.id}, 0.25)" class="px-2.5 py-1 text-[11px] rounded-xl bg-white border border-[#EAE6DF]">+ 1/4</button>
+              <button onclick="addRecipeFraction(${rec.id}, 0.333)" class="px-2.5 py-1 text-[11px] rounded-xl bg-white border border-[#EAE6DF]">+ 1/3</button>
+              <button onclick="addRecipeFraction(${rec.id}, 0.5)" class="px-2.5 py-1 text-[11px] rounded-xl bg-white border border-[#EAE6DF]">+ 1/2</button>
+              <button onclick="addRecipeFraction(${rec.id}, 1)" class="px-2.5 py-1 text-[11px] rounded-xl bg-white border border-[#EAE6DF]">+ 1/1</button>
+            </div>
           </div>
-          <div class="flex gap-1.5 flex-wrap">
-            <button onclick="addRecipeFraction(${rec.id}, 0.25)" class="px-2.5 py-1 text-[11px] rounded-xl bg-white border border-[#EAE6DF]">+ 1/4</button>
-            <button onclick="addRecipeFraction(${rec.id}, 0.333)" class="px-2.5 py-1 text-[11px] rounded-xl bg-white border border-[#EAE6DF]">+ 1/3</button>
-            <button onclick="addRecipeFraction(${rec.id}, 0.5)" class="px-2.5 py-1 text-[11px] rounded-xl bg-white border border-[#EAE6DF]">+ 1/2</button>
-            <button onclick="addRecipeFraction(${rec.id}, 1)" class="px-2.5 py-1 text-[11px] rounded-xl bg-white border border-[#EAE6DF]">+ 1/1</button>
-            <button onclick="addCustomFraction(${rec.id})" class="px-2.5 py-1 text-[11px] rounded-xl btn-soft">Vlastní</button>
-          </div>
-        </div>
-      `).join('');
+        `;
+      }).join('');
 
-      // Logged food
       document.getElementById('food-log-list').innerHTML = day.foodLog.length ? day.foodLog.map((item, idx) => `
         <div class="flex items-center justify-between p-2.5 rounded-xl bg-[#FAF9F6] text-xs">
           <div>
@@ -849,132 +1137,360 @@
     function addRecipeFraction(id, frac) {
       const rec = data.recipes.find(r => r.id === id);
       if (!rec) return;
-      const label = frac === 0.25 ? '1/4' : frac === 0.333 ? '1/3' : frac === 0.5 ? '1/2' : frac === 1 ? '1/1' : `${frac}×`;
+      const t = calcRecipeTotals(rec);
+      const label = frac === 0.25 ? '1/4' : frac === 0.333 ? '1/3' : frac === 0.5 ? '1/2' : '1/1';
       getDay(selectedDate).foodLog.push({
         name: `${rec.name} (${label})`,
-        kcal: rec.kcal * frac,
-        p: rec.p * frac,
-        c: rec.c * frac,
-        f: rec.f * frac
+        kcal: t.kcal * frac,
+        p: t.p * frac,
+        c: t.c * frac,
+        f: t.f * frac
       });
       saveData();
       renderFood();
+      showPopupAlert('Přidáno do jídelníčku', `${rec.name} (${label}) započítáno.`);
     }
 
-    function addCustomFraction(id) {
-      const v = prompt('Zadej poměr (např. 0.75 pro 3/4 porce):', '0.75');
-      const num = parseFloat((v || '').replace(',', '.'));
-      if (num > 0) addRecipeFraction(id, num);
+    // Recipe Book Editor
+    function openRecipeEditor(recipeId = null) {
+      editingRecipeId = recipeId;
+      editorPhotoData = '';
+      document.getElementById('rec-ed-ingredients').innerHTML = '';
+      if (recipeId) {
+        const rec = data.recipes.find(r => r.id === recipeId);
+        document.getElementById('recipe-editor-title').textContent = 'Upravit recept (jen pro budoucí zápisy)';
+        document.getElementById('rec-ed-name').value = rec.name;
+        document.getElementById('rec-ed-portions').value = rec.portions || 1;
+        document.getElementById('rec-ed-steps').value = rec.steps || '';
+        editorPhotoData = rec.photo || '';
+        (rec.ingredients || []).forEach(ing => addIngredientRow(ing));
+      } else {
+        document.getElementById('recipe-editor-title').textContent = 'Nový recept';
+        document.getElementById('rec-ed-name').value = '';
+        document.getElementById('rec-ed-portions').value = 1;
+        document.getElementById('rec-ed-steps').value = '';
+        addIngredientRow();
+      }
+      document.getElementById('rec-ed-photo').value = '';
+      updateEditorTotals();
+      document.getElementById('recipe-editor-modal').classList.add('open');
     }
 
-    function openRecipeModal() { document.getElementById('recipe-modal').classList.add('open'); }
-    function closeRecipeModal() { document.getElementById('recipe-modal').classList.remove('open'); }
+    function closeRecipeEditor() {
+      document.getElementById('recipe-editor-modal').classList.remove('open');
+    }
 
-    function saveRecipe() {
-      const name = document.getElementById('rec-name').value.trim();
-      if (!name) return;
-      data.recipes.push({
-        id: Date.now(),
+    function addIngredientRow(ing = { name: '', grams: '', p: '', c: '', f: '' }) {
+      const div = document.createElement('div');
+      div.className = 'p-2.5 rounded-xl bg-[#FAF9F6] border border-[#EAE6DF] space-y-1.5 ing-row';
+      div.innerHTML = `
+        <div class="flex gap-1.5">
+          <input class="input-field text-xs py-1.5 ing-name flex-1" placeholder="Surovina (např. Kuřecí prsa)" value="${ing.name || ''}" />
+          <input type="number" class="input-field text-xs py-1.5 ing-grams w-20" placeholder="g" value="${ing.grams || ''}" oninput="updateEditorTotals()" />
+          <button onclick="this.closest('.ing-row').remove(); updateEditorTotals();" class="px-2 text-xs text-[#737373]">✕</button>
+        </div>
+        <div class="grid grid-cols-3 gap-1.5">
+          <input type="number" step="0.1" class="input-field text-xs py-1.5 ing-p" placeholder="B (g)" value="${ing.p || ''}" oninput="updateEditorTotals()" />
+          <input type="number" step="0.1" class="input-field text-xs py-1.5 ing-c" placeholder="S (g)" value="${ing.c || ''}" oninput="updateEditorTotals()" />
+          <input type="number" step="0.1" class="input-field text-xs py-1.5 ing-f" placeholder="T (g)" value="${ing.f || ''}" oninput="updateEditorTotals()" />
+        </div>
+      `;
+      document.getElementById('rec-ed-ingredients').appendChild(div);
+    }
+
+    function readEditorIngredients() {
+      return Array.from(document.querySelectorAll('.ing-row')).map(row => ({
+        name: row.querySelector('.ing-name').value.trim(),
+        grams: parseFloat(row.querySelector('.ing-grams').value) || 0,
+        p: parseFloat(row.querySelector('.ing-p').value) || 0,
+        c: parseFloat(row.querySelector('.ing-c').value) || 0,
+        f: parseFloat(row.querySelector('.ing-f').value) || 0
+      })).filter(x => x.name);
+    }
+
+    function updateEditorTotals() {
+      const ing = readEditorIngredients();
+      const t = calcRecipeTotals({ ingredients: ing });
+      document.getElementById('rec-ed-totals').textContent = `${t.kcal} kcal · B ${t.p}g · S ${t.c}g · T ${t.f}g`;
+    }
+
+    document.getElementById('rec-ed-photo').addEventListener('change', function(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          const scale = Math.min(1, 500 / img.width);
+          canvas.width = img.width * scale;
+          canvas.height = img.height * scale;
+          canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+          editorPhotoData = canvas.toDataURL('image/jpeg', 0.72);
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    function saveRecipeFromEditor() {
+      const name = document.getElementById('rec-ed-name').value.trim();
+      if (!name) {
+        showPopupAlert('Chybí název', 'Zadej název receptu.');
+        return;
+      }
+      const recipeObj = {
+        id: editingRecipeId || Date.now(),
         name,
-        kcal: parseFloat(document.getElementById('rec-kcal').value) || 0,
-        p: parseFloat(document.getElementById('rec-p').value) || 0,
-        c: parseFloat(document.getElementById('rec-c').value) || 0,
-        f: parseFloat(document.getElementById('rec-f').value) || 0
-      });
-      ['rec-name','rec-kcal','rec-p','rec-c','rec-f'].forEach(id => document.getElementById(id).value = '');
+        portions: parseFloat(document.getElementById('rec-ed-portions').value) || 1,
+        photo: editorPhotoData,
+        steps: document.getElementById('rec-ed-steps').value.trim(),
+        ingredients: readEditorIngredients()
+      };
+      if (editingRecipeId) {
+        const idx = data.recipes.findIndex(r => r.id === editingRecipeId);
+        if (idx !== -1) data.recipes[idx] = recipeObj;
+      } else {
+        data.recipes.push(recipeObj);
+      }
       saveData();
-      closeRecipeModal();
+      closeRecipeEditor();
+      renderRecipeBook();
       renderFood();
+    }
+
+    function renderRecipeBook() {
+      document.getElementById('recipe-book-list').innerHTML = data.recipes.map(rec => {
+        const t = calcRecipeTotals(rec);
+        return `
+          <div class="card p-4 space-y-3">
+            ${rec.photo ? `<img src="${rec.photo}" class="w-full h-40 object-cover rounded-2xl" />` : ''}
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <h3 class="text-base font-semibold">${rec.name}</h3>
+                <div class="text-xs text-[#C5A059] font-medium">Součet: ${t.kcal} kcal · B ${t.p}g · S ${t.c}g · T ${t.f}g</div>
+              </div>
+              <div class="flex gap-1.5">
+                <button onclick="openRecipeEditor(${rec.id})" class="text-xs px-2.5 py-1 rounded-xl bg-[#FAF9F6] border border-[#EAE6DF]">Upravit</button>
+                <button onclick="deleteRecipe(${rec.id})" class="text-xs px-2 py-1 rounded-xl text-[#737373]">✕</button>
+              </div>
+            </div>
+            <div class="space-y-1 text-xs">
+              ${(rec.ingredients || []).map(ing => `
+                <div class="flex justify-between py-1 border-b border-[#EAE6DF] last:border-0">
+                  <span>${ing.name} (${ing.grams} g)</span>
+                  <span class="text-[#737373]">B ${ing.p}g · S ${ing.c}g · T ${ing.f}g</span>
+                </div>
+              `).join('')}
+            </div>
+            ${rec.steps ? `<p class="text-xs text-[#555] whitespace-pre-line bg-[#FAF9F6] p-3 rounded-xl">${rec.steps}</p>` : ''}
+            <button onclick="addRecipeFraction(${rec.id}, 1); switchTab('food');" class="w-full py-2 text-xs btn-soft">Zapsat 1/1 do dnešního jídelníčku</button>
+          </div>
+        `;
+      }).join('');
     }
 
     function deleteRecipe(id) {
-      data.recipes = data.recipes.filter(r => r.id !== id);
-      saveData();
-      renderFood();
+      openConfirm('Smazat tento recept z receptáře?', () => {
+        data.recipes = data.recipes.filter(r => r.id !== id);
+        saveData();
+        renderRecipeBook();
+        renderFood();
+      });
     }
 
+    // Shopping List
+    function renderShoppingPicker() {
+      document.getElementById('shopping-recipe-picker').innerHTML = data.recipes.map(rec => `
+        <label class="flex items-center gap-2 text-xs p-2 rounded-xl bg-[#FAF9F6] border border-[#EAE6DF]">
+          <input type="checkbox" class="shop-rec-chk" value="${rec.id}" checked />
+          <span class="font-medium">${rec.name}</span>
+        </label>
+      `).join('');
+    }
+
+    function generateShoppingList() {
+      const selectedIds = Array.from(document.querySelectorAll('.shop-rec-chk:checked')).map(el => parseInt(el.value));
+      const newItems = [];
+      selectedIds.forEach(id => {
+        const rec = data.recipes.find(r => r.id === id);
+        if (!rec) return;
+        (rec.ingredients || []).forEach(ing => {
+          newItems.push({
+            id: Date.now() + Math.random(),
+            text: `${ing.name} (${ing.grams} g) do ${rec.name}`,
+            done: false
+          });
+        });
+      });
+      data.shoppingList = newItems;
+      saveData();
+      renderShoppingList();
+      showPopupAlert('Nákupní seznam připraven', `Vygenerováno ${newItems.length} položek.`);
+    }
+
+    function renderShoppingList() {
+      const el = document.getElementById('shopping-list-items');
+      el.innerHTML = data.shoppingList.length ? data.shoppingList.map(item => `
+        <label class="flex items-center gap-2.5 p-2.5 rounded-xl bg-[#FAF9F6] border border-[#EAE6DF] text-xs cursor-pointer">
+          <input type="checkbox" ${item.done ? 'checked' : ''} onchange="toggleShoppingItem(${item.id})" />
+          <span class="${item.done ? 'line-through text-[#737373]' : 'font-medium'}">${item.text}</span>
+        </label>
+      `).join('') : '<div class="text-xs text-[#737373]">Zatím žádné položky v seznamu.</div>';
+    }
+
+    function toggleShoppingItem(id) {
+      const item = data.shoppingList.find(x => x.id === id);
+      if (item) item.done = !item.done;
+      saveData();
+      renderShoppingList();
+    }
+
+    function clearCheckedShopping() {
+      data.shoppingList = data.shoppingList.filter(x => !x.done);
+      saveData();
+      renderShoppingList();
+    }
+
+    // Weight & Smart Kcal Recalc Banner
     function saveWeight() {
       const val = parseFloat(document.getElementById('weight-input').value.replace(',', '.'));
-      if (!val) return;
+      if (!val) {
+        showPopupAlert('Chybí údaj', 'Zadej platnou váhu v kg.');
+        return;
+      }
       getDay(selectedDate).weight = val;
       saveData();
       document.getElementById('weight-input').value = '';
-      renderWeightChart();
+      renderProgressChart();
+      checkKcalRecalcCondition();
     }
 
-    function renderWeightChart() {
+    function checkKcalRecalcCondition() {
       const entries = Object.keys(data.days)
         .filter(k => data.days[k].weight)
         .sort()
         .map(k => ({ date: k, w: data.days[k].weight }));
+      if (entries.length < 7) return;
 
-      const labels = entries.map(e => formatDateCS(e.date).slice(0, -5));
-      const vals = entries.map(e => e.w);
-      const avg7 = vals.map((_, i) => {
-        const slice = vals.slice(Math.max(0, i - 6), i + 1);
-        return +(slice.reduce((a, b) => a + b, 0) / slice.length).toFixed(2);
-      });
+      const startW = entries[0].w;
+      const last7 = entries.slice(-7);
+      const avg7 = last7.reduce((s, e) => s + e.w, 0) / last7.length;
+      const dropKg = startW - avg7;
+      const dropPct = (dropKg / startW) * 100;
 
-      const ctx = document.getElementById('weightChart').getContext('2d');
-      if (weightChart) weightChart.destroy();
-      weightChart = new Chart(ctx, {
-        type: 'line',
-        data: {
-          labels: labels.length ? labels : ['Zatím bez dat'],
-          datasets: [
-            { label: 'Váha (kg)', data: vals.length ? vals : [0], borderColor: '#1A1A1A', backgroundColor: '#1A1A1A', tension: 0.3, borderWidth: 2, pointRadius: 3 },
-            { label: '7denní průměr', data: avg7.length ? avg7 : [0], borderColor: '#C5A059', borderDash: [5, 5], tension: 0.3, borderWidth: 2, pointRadius: 0 }
-          ]
-        },
-        options: {
-          responsive: true,
-          plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } } },
-          scales: { y: { grid: { color: '#EAE6DF' } }, x: { grid: { display: false } } }
-        }
-      });
+      const oldest = new Date(entries[0].date + 'T12:00:00');
+      const newest = new Date(entries[entries.length - 1].date + 'T12:00:00');
+      const spanDays = (newest - oldest) / (1000 * 60 * 60 * 24);
+
+      const roundedAvg = avg7.toFixed(1);
+      if (spanDays >= 14 && (dropPct >= 3.5 || dropKg >= 2.5) && data.kcalBannerDismissedForWeight !== roundedAvg) {
+        document.getElementById('kcal-recalc-text').textContent =
+          `7denní průměr váhy klesl na ${roundedAvg} kg (o ${dropKg.toFixed(1)} kg / ${dropPct.toFixed(1)} % od začátku). Zvaž přepočet denního kalorického cíle.`;
+        document.getElementById('kcal-recalc-banner').classList.remove('hidden');
+      }
     }
 
+    function dismissKcalBanner() {
+      const entries = Object.keys(data.days).filter(k => data.days[k].weight).sort();
+      if (entries.length) {
+        const last7 = entries.slice(-7).map(k => data.days[k].weight);
+        data.kcalBannerDismissedForWeight = (last7.reduce((a, b) => a + b, 0) / last7.length).toFixed(1);
+        saveData();
+      }
+      document.getElementById('kcal-recalc-banner').classList.add('hidden');
+    }
+
+    // Measurements (ALL fields required)
     function saveMeasurements() {
-      const item = {
-        date: selectedDate,
-        waist: document.getElementById('m-waist').value,
-        hips: document.getElementById('m-hips').value,
-        chest: document.getElementById('m-chest').value,
-        thigh: document.getElementById('m-thigh').value,
-        arm: document.getElementById('m-arm').value
-      };
+      const waist = document.getElementById('m-waist').value.trim();
+      const hips = document.getElementById('m-hips').value.trim();
+      const chest = document.getElementById('m-chest').value.trim();
+      const thigh = document.getElementById('m-thigh').value.trim();
+      const arm = document.getElementById('m-arm').value.trim();
+
+      if (!waist || !hips || !chest || !thigh || !arm) {
+        showPopupAlert('Neúplné měření', 'Pro přepsání do grafu musíš vyplnit všechna pole (pas, boky, hrudník, stehno i paže).');
+        return;
+      }
+
+      const sum = +(parseFloat(waist) + parseFloat(hips) + parseFloat(chest) + parseFloat(thigh) + parseFloat(arm)).toFixed(1);
+      const item = { date: selectedDate, waist, hips, chest, thigh, arm, sum };
+      data.measurements = data.measurements.filter(m => m.date !== selectedDate);
       data.measurements.unshift(item);
+      data.measurements.sort((a, b) => a.date.localeCompare(b.date));
       ['m-waist','m-hips','m-chest','m-thigh','m-arm'].forEach(id => document.getElementById(id).value = '');
       saveData();
       renderMeasurements();
+      showPopupAlert('Míry uloženy', `Součet všech obvodů: ${sum} cm.`);
     }
 
     function renderMeasurements() {
-      const el = document.getElementById('measure-history');
-      el.innerHTML = data.measurements.length ? data.measurements.map(m => `
+      const list = [...data.measurements].reverse();
+      document.getElementById('measure-history').innerHTML = list.length ? list.map(m => `
         <div class="p-3 rounded-xl bg-[#FAF9F6] border border-[#EAE6DF]">
-          <div class="font-semibold mb-1">${formatDateCS(m.date)}</div>
-          <div class="text-[#555]">Pas: ${m.waist || '–'} cm · Boky: ${m.hips || '–'} cm · Hrudník: ${m.chest || '–'} cm · Stehno: ${m.thigh || '–'} cm · Paže: ${m.arm || '–'} cm</div>
+          <div class="flex justify-between font-semibold mb-1">
+            <span>${formatDateCS(m.date)}</span>
+            <span class="text-[#C5A059]">Součet: ${m.sum} cm</span>
+          </div>
+          <div class="text-[#555]">Pas ${m.waist} · Boky ${m.hips} · Hrudník ${m.chest} · Stehno ${m.thigh} · Paže ${m.arm} cm</div>
         </div>
-      `).join('') : '<div class="text-[#737373]">Zatím žádná měření.</div>';
+      `).join('') : '<div class="text-[#737373]">Zatím žádná kompletní měření.</div>';
     }
 
+    function renderProgressChart() {
+      const ctx = document.getElementById('progressChart').getContext('2d');
+      if (progressChart) progressChart.destroy();
+
+      if (chartMode === 'weight') {
+        const entries = Object.keys(data.days).filter(k => data.days[k].weight).sort().map(k => ({ date: k, w: data.days[k].weight }));
+        const labels = entries.map(e => formatDateCS(e.date).slice(0, -5));
+        const vals = entries.map(e => e.w);
+        const avg7 = vals.map((_, i) => {
+          const slice = vals.slice(Math.max(0, i - 6), i + 1);
+          return +(slice.reduce((a, b) => a + b, 0) / slice.length).toFixed(2);
+        });
+        progressChart = new Chart(ctx, {
+          type: 'line',
+          data: {
+            labels: labels.length ? labels : ['Bez dat'],
+            datasets: [
+              { label: 'Váha (kg)', data: vals.length ? vals : [0], borderColor: '#1A1A1A', tension: 0.3, borderWidth: 2, pointRadius: 3 },
+              { label: '7denní průměr', data: avg7.length ? avg7 : [0], borderColor: '#C5A059', borderDash: [5, 5], tension: 0.3, borderWidth: 2, pointRadius: 0 }
+            ]
+          },
+          options: { responsive: true, plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } } } }
+        });
+      } else {
+        const sorted = [...data.measurements].sort((a, b) => a.date.localeCompare(b.date));
+        progressChart = new Chart(ctx, {
+          type: 'line',
+          data: {
+            labels: sorted.length ? sorted.map(m => formatDateCS(m.date).slice(0, -5)) : ['Bez dat'],
+            datasets: [
+              { label: 'Součet mír (cm)', data: sorted.length ? sorted.map(m => m.sum) : [0], borderColor: '#6B7B5E', backgroundColor: '#6B7B5E', tension: 0.3, borderWidth: 2.5, pointRadius: 3.5 }
+            ]
+          },
+          options: { responsive: true, plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } } } }
+        });
+      }
+    }
+
+    // Monthly Photos
     function savePhoto() {
       const fileInput = document.getElementById('photo-file');
-      const month = document.getElementById('photo-month').value || selectedDate.slice(0, 7);
+      const month = document.getElementById('photo-month').value || todayISO().slice(0, 7);
       if (!fileInput.files || !fileInput.files[0]) return;
       const reader = new FileReader();
       reader.onload = e => {
         const img = new Image();
         img.onload = () => {
           const canvas = document.createElement('canvas');
-          const maxW = 500;
-          const scale = Math.min(1, maxW / img.width);
+          const scale = Math.min(1, 500 / img.width);
           canvas.width = img.width * scale;
           canvas.height = img.height * scale;
           canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
-          const url = canvas.toDataURL('image/jpeg', 0.72);
-          data.photos.push({ id: Date.now(), month, url });
+          data.photos.push({ id: Date.now(), month, url: canvas.toDataURL('image/jpeg', 0.72) });
           data.photos.sort((a, b) => a.month.localeCompare(b.month));
           saveData();
           fileInput.value = '';
@@ -986,8 +1502,7 @@
     }
 
     function renderPhotos() {
-      const grid = document.getElementById('photos-grid');
-      grid.innerHTML = data.photos.length ? data.photos.map(p => `
+      document.getElementById('photos-grid').innerHTML = data.photos.length ? data.photos.map(p => `
         <div class="rounded-2xl overflow-hidden border border-[#EAE6DF] bg-[#FAF9F6]">
           <img src="${p.url}" class="w-full aspect-[3/4] object-cover" />
           <div class="p-2 flex items-center justify-between text-[11px] font-medium">
@@ -999,17 +1514,37 @@
     }
 
     function deletePhoto(id) {
-      data.photos = data.photos.filter(p => p.id !== id);
-      saveData();
-      renderPhotos();
+      openConfirm('Smazat tuto fotku pokroku?', () => {
+        data.photos = data.photos.filter(p => p.id !== id);
+        saveData();
+        renderPhotos();
+      });
     }
 
+    // Check-in Banners
+    function checkPeriodicCheckins() {
+      const now = new Date();
+      const items = [];
+      if (data.checkinSettings.morningWeight && now.getHours() < 12) items.push('• Dnes ráno se nezapomeň zvážit.');
+      if (data.checkinSettings.mondayMeasure && now.getDay() === 1) items.push('• Je pondělí – změř si obvody (všechna pole).');
+      if (data.checkinSettings.monthlyPhoto && now.getDate() === 1) items.push('• Je 1. den v měsíci – pořiď fotku pokroku.');
+
+      if (items.length) {
+        document.getElementById('checkin-items').innerHTML = items.join('<br>');
+        document.getElementById('checkin-banner').classList.remove('hidden');
+      }
+    }
+
+    // Settings & Backup without photos
     function openSettings() {
       document.getElementById('set-kcal').value = data.goals.kcal;
       document.getElementById('set-p').value = data.goals.p;
       document.getElementById('set-c').value = data.goals.c;
       document.getElementById('set-f').value = data.goals.f;
       document.getElementById('set-steps').value = data.goals.steps;
+      document.getElementById('chk-morning-weight').checked = !!data.checkinSettings.morningWeight;
+      document.getElementById('chk-monday-measure').checked = !!data.checkinSettings.mondayMeasure;
+      document.getElementById('chk-monthly-photo').checked = !!data.checkinSettings.monthlyPhoto;
       renderReminders();
       document.getElementById('settings-modal').classList.add('open');
     }
@@ -1029,6 +1564,16 @@
       closeSettings();
     }
 
+    function saveCheckinSettings() {
+      data.checkinSettings = {
+        morningWeight: document.getElementById('chk-morning-weight').checked,
+        mondayMeasure: document.getElementById('chk-monday-measure').checked,
+        monthlyPhoto: document.getElementById('chk-monthly-photo').checked
+      };
+      saveData();
+      checkPeriodicCheckins();
+    }
+
     function addReminder() {
       const time = document.getElementById('notif-time').value;
       const text = document.getElementById('notif-text').value.trim();
@@ -1042,9 +1587,7 @@
     function renderReminders() {
       document.getElementById('reminders-list').innerHTML = data.reminders.map(r => `
         <div class="flex items-center justify-between p-2.5 rounded-xl bg-[#FAF9F6] border border-[#EAE6DF] text-xs">
-          <div>
-            <span class="font-semibold">${r.time}</span> · <span>${r.text}</span>
-          </div>
+          <div><span class="font-semibold">${r.time}</span> · <span>${r.text}</span></div>
           <div class="flex items-center gap-2">
             <button onclick="toggleReminder(${r.id})" class="px-2 py-0.5 rounded-lg ${r.enabled ? 'bg-[#6B7B5E] text-white' : 'bg-white border border-[#EAE6DF]'}">${r.enabled ? 'Zap' : 'Vyp'}</button>
             <button onclick="deleteReminder(${r.id})" class="text-[#737373]">✕</button>
@@ -1068,9 +1611,7 @@
 
     function requestNotifPermission() {
       if ('Notification' in window) {
-        Notification.requestPermission().then(res => {
-          alert(res === 'granted' ? 'Notifikace jsou povoleny!' : 'Notifikace nebyly povoleny.');
-        });
+        Notification.requestPermission().then(res => showPopupAlert('Notifikace', res === 'granted' ? 'Notifikace jsou povoleny.' : 'Notifikace nebyly povoleny.'));
       }
     }
 
@@ -1103,11 +1644,16 @@
     }
     setInterval(checkReminders, 30000);
 
-    function exportData() {
-      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    function exportDataWithoutPhotos() {
+      const exportPayload = {
+        ...data,
+        photos: [],
+        recipes: data.recipes.map(r => ({ ...r, photo: '' }))
+      };
+      const blob = new Blob([JSON.stringify(exportPayload, null, 2)], { type: 'application/json' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = `aura-zaloha-${todayISO()}.json`;
+      a.download = `aura-zaloha-bez-fotek-${todayISO()}.json`;
       a.click();
     }
 
@@ -1117,12 +1663,15 @@
       const reader = new FileReader();
       reader.onload = e => {
         try {
-          data = Object.assign(defaultData(), JSON.parse(e.target.result));
+          const parsed = JSON.parse(e.target.result);
+          data = Object.assign(defaultData(), parsed, {
+            photos: data.photos || []
+          });
           saveData();
           renderAll();
-          alert('Záloha byla úspěšně importována!');
+          showPopupAlert('Záloha načtena', 'Data byla obnovena (fotky zůstaly zachovány).');
         } catch (err) {
-          alert('Soubor zálohy je neplatný.');
+          showPopupAlert('Chyba', 'Soubor zálohy je neplatný.');
         }
       };
       reader.readAsText(file);
@@ -1133,9 +1682,11 @@
       renderHome();
       renderWorkouts();
       renderFood();
+      checkKcalRecalcCondition();
     }
 
     document.getElementById('photo-month').value = todayISO().slice(0, 7);
+    checkPeriodicCheckins();
     renderAll();
 
     if ('serviceWorker' in navigator) {
@@ -1144,4 +1695,3 @@
   </script>
 </body>
 </html>
-      
