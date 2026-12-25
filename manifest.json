@@ -1,0 +1,20 @@
+{
+  "name": "aura",
+  "short_name": "aura",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#FAF9F6",
+  "theme_color": "#FAF9F6",
+  "icons": [
+    {
+      "src": "33110a.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "33110a.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}
